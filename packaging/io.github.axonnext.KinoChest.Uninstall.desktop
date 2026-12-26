@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Uninstall KinoChest
+Comment=Remove KinoChest with its settings, keys and catalogues
+Exec=/usr/libexec/kinochest/uninstall
+TryExec=/usr/libexec/kinochest/uninstall
+Icon=io.github.axonnext.KinoChest
+Terminal=false
+Categories=AudioVideo;Video;
+StartupNotify=true
+StartupWMClass=io.github.axonnext.KinoChest.Uninstall
+SingleMainWindow=true

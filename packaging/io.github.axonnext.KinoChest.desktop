@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=KinoChest
+GenericName=Video Catalogue
+Comment=Organise your movies and television shows
+Exec=kinochest
+TryExec=kinochest
+Icon=io.github.axonnext.KinoChest
+Terminal=false
+Categories=AudioVideo;Video;Database;
+Keywords=movies;films;television;series;episodes;library;
+StartupNotify=true
+StartupWMClass=io.github.axonnext.KinoChest
+SingleMainWindow=true

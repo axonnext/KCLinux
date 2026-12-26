@@ -1,0 +1,165 @@
+// The window of the uninstaller. It asks once, shows that it is busy, and says how it went.
+import { Button } from "../src/KinoChest/Controls/common.slint";
+import { Theme } from "../src/KinoChest/Controls/theme.slint";
+
+export enum Step { ask, remove, done }
+
+component Words inherits Text {
+    color: Theme.text-secondary;
+    font-size: 13px;
+    wrap: word-wrap;
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 8px;
+    Words { text: "•"; horizontal-stretch: 0; }
+    Words { text: root.text; horizontal-stretch: 1; }
+}
+
+export component UninstallWindow inherits Window {
+    in property <Step> step;
+    // KinoChest came as a package, which an administrator has to remove.
+    in property <bool> packaged;
+    // The folders and files that are deleted.
+    in property <[string]> items;
+    // Why it is still there, or why nothing can be removed yet.
+    in property <string> problem;
+    in property <bool> blocked;
+    // How it went.
+    in property <string> result-title;
+    in property <string> result;
+    // Looks again while something is in the way, and otherwise removes everything.
+    callback uninstall();
+    callback leave();
+    // The height that the content needs at its width, once the window has one. A message raises it.
+    // Some desktops make room by themselves. KDE has to be asked, and gives the window its old height
+    // again when that window becomes the active one at the same moment. So this asks for a while.
+    out property <length> content-height: root.width < root.min-width ? 0px : content.min-height;
+    callback ask-for-height();
+    property <int> asked;
+    changed content-height => { root.asked = 0; }
+    Timer {
+        interval: 200ms;
+        running: root.height + 1px < root.content-height && root.asked < 25;
+        triggered => {
+            root.asked += 1;
+            root.ask-for-height();
+        }
+    }
+
+    title: "Uninstall KinoChest";
+    icon: @image-url("../assets/icons/kinochest-64.png");
+    background: Theme.bg-surface;
+    preferred-width: 560px;
+    min-width: 420px;
+    init => { Theme.apply(true); }
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape && root.step != Step.remove) {
+                root.leave();
+                return accept;
+            }
+            return reject;
+        }
+
+        content := VerticalLayout {
+            padding: 22px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 16px;
+                Image {
+                    source: @image-url("../assets/icons/kinochest-64.png");
+                    width: 48px;
+                    height: 48px;
+                    accessible-role: none;
+                }
+                Text {
+                    text: root.step == Step.ask ? "Uninstall KinoChest"
+                        : root.step == Step.remove ? "Removing KinoChest…" : root.result-title;
+                    color: Theme.text-primary;
+                    font-size: 18px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.step == Step.ask: VerticalLayout {
+                spacing: 12px;
+                Words { text: "This removes from your computer:"; }
+                VerticalLayout {
+                    spacing: 4px;
+                    if root.packaged: Line { text: "The application, its Help and its entries in the applications menu"; }
+                    Line { text: "Settings and API keys"; }
+                    Line { text: "Library catalogues and watched history"; }
+                    Line { text: "Cached posters and other application data"; }
+                }
+                Words {
+                    text: "Your movie and television files remain untouched.";
+                    color: Theme.text-primary;
+                    font-weight: 600;
+                }
+                if root.items.length > 0: Rectangle {
+                    background: Theme.bg-surface-alt;
+                    border-color: Theme.border-subtle;
+                    border-width: 1px;
+                    border-radius: Theme.radius-md;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        for item in root.items: Words {
+                            text: item;
+                            font-size: 12px;
+                            wrap: char-wrap;
+                        }
+                    }
+                }
+                Words {
+                    text: root.packaged
+                        ? "This cannot be undone. To keep your catalogues, settings or keys, copy them to another folder first."
+                        : "This cannot be undone. To keep your catalogues, settings or keys, copy them to another folder first. KinoChest was not installed as a package here. Delete its program yourself.";
+                }
+                if root.problem != "": Words {
+                    text: root.problem;
+                    color: Theme.text-danger;
+                }
+            }
+            if root.step == Step.remove: Words {
+                text: root.packaged
+                    ? "KinoChest is installed for everyone who uses this computer. Your desktop asks for an administrator’s password."
+                    : "Please wait.";
+            }
+            if root.step == Step.done: Words { text: root.result; }
+
+            Rectangle { vertical-stretch: 1; }
+
+            if root.step == Step.ask: HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button {
+                    text: "Cancel";
+                    init => { self.focus(); }
+                    clicked => { root.leave(); }
+                }
+                Button {
+                    text: root.blocked ? "Check Again" : "Uninstall";
+                    primary: true;
+                    clicked => { root.uninstall(); }
+                }
+            }
+            if root.step == Step.done: HorizontalLayout {
+                alignment: end;
+                Button {
+                    text: "Close";
+                    primary: true;
+                    init => { self.focus(); }
+                    clicked => { root.leave(); }
+                }
+            }
+        }
+    }
+}

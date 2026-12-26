@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=KinoChest Help
+Comment=Read how to use KinoChest
+Exec=kinochest --guide
+TryExec=kinochest
+Icon=io.github.axonnext.KinoChest
+Terminal=false
+Categories=AudioVideo;Video;Documentation;

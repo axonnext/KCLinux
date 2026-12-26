@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.axonnext.KinoChest</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>KinoChest</name>
+  <summary>Organise your movies and television shows</summary>
+  <developer id="io.github.axonnext">
+    <name>Michael Lauzon</name>
+  </developer>
+  <description>
+    <p>
+      KinoChest reads the folders that hold your movies and television shows and gives you shelves of
+      covers. Open a movie to see its plot, ratings and technical details. Open a show to see its
+      seasons and what you have watched so far. Play opens the file in the player you already use.
+    </p>
+    <p>
+      Your videos stay where they are. KinoChest keeps a separate catalogue for each library, in text
+      you can read. When you rename or move a video, it recognises the file and keeps your match and
+      your watched mark.
+    </p>
+    <ul>
+      <li>Movies and shows on shelves by genre, or in a compact list</li>
+      <li>Continue Watching with the next episode of every show you have started</li>
+      <li>Titles, plots and posters from TMDB, TVDb and OMDb, using your own keys</li>
+      <li>Ratings from IMDb, which need no key</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.axonnext.KinoChest.desktop</launchable>
+  <provides>
+    <binary>kinochest</binary>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.1.4" date="2026-12-26"/>
+  </releases>
+</component>

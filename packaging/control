@@ -1,0 +1,17 @@
+Package: kinochest
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Michael Lauzon
+Installed-Size: @SIZE@
+Section: video
+Priority: optional
+Depends: libc6 (>= @GLIBC@), libgcc-s1, libssl3t64 | libssl3, libfontconfig1, libdbus-1-3, libegl1, libgl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, ca-certificates, xdg-utils, xdg-desktop-portal-gtk | xdg-desktop-portal-backend | zenity, pkexec | policykit-1
+Recommends: zenity
+Description: Catalogue of your movies and television shows
+ KinoChest reads the folders that hold your movies and television shows and
+ gives you shelves of covers. Open a movie to see its plot, ratings and
+ technical details. Open a show to see its seasons and what you have watched so
+ far. Play opens the file in the player you already use.
+ .
+ Your videos stay where they are. KinoChest keeps a separate catalogue for each
+ library, in text you can read.

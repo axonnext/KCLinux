@@ -1,0 +1,16 @@
+#!/bin/sh
+# Removes the package that this file belongs to. Uninstall KinoChest starts it through pkexec, which
+# asks for an administrator's password. It takes no argument.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+script=/usr/libexec/kinochest/remove-package
+
+if command -v dpkg-query >/dev/null && dpkg-query -S "$script" >/dev/null 2>&1; then
+    exec dpkg --purge kinochest
+fi
+if command -v rpm >/dev/null && rpm -qf "$script" >/dev/null 2>&1; then
+    exec rpm -e kinochest
+fi
+echo "No package manager on this computer knows KinoChest. Remove it the way you installed it." >&2
+exit 1
