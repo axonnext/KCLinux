@@ -1,0 +1,9 @@
+# What Cargo and packaging/build.sh make
+/target/
+
+# Files of the desktop and of editors
+.directory
+*~
+*.swp
+.DS_Store
+Thumbs.db
