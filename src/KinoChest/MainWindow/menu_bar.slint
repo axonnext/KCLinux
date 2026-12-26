@@ -1,0 +1,300 @@
+// The menu bar: the Library menu, Settings, which opens its window with one click, and the Help menu.
+// Slint's own menu bar only takes menus, and the arrow keys cannot go from one to the next. The window
+// describes the entries (see `MainWindow`) and this shows them, with the look and the sizes of Slint's.
+import { Palette } from "std-widgets.slint";
+import { FocusHistory } from "../Controls/common.slint";
+import { Theme } from "../Controls/theme.slint";
+
+export enum MenuCommand {
+    add-library,
+    rescan,
+    matches-and-ratings,
+    matches,
+    unsorted,
+    episode-ratings,
+    export-catalogue,
+    import-catalogue,
+    settings,
+    help,
+    about,
+}
+
+export struct MenuLine {
+    command: MenuCommand,
+    title: string,
+    enabled: bool,
+    // The first line of a group. A rule sets it apart from the one before it.
+    starts-group: bool,
+}
+
+// Where the lines of an open menu are. Rust answers (see `menu_bar.rs`).
+export global MenuLines {
+    out property <length> line-height: 32px;
+    out property <length> rule-height: 9px;
+    // The line at a height, or -1 for a rule and for a line that cannot be chosen.
+    pure callback at(lines: [MenuLine], height: length) -> int;
+    // The nearest line that can be chosen from `from` on, down or up, starting over at the end. -1 if
+    // there is none.
+    pure callback next(lines: [MenuLine], from: int, down: bool) -> int;
+}
+
+component BarEntry {
+    in property <string> title;
+    in property <bool> enabled: true;
+    in property <bool> pointed;
+    in property <bool> pressed;
+    // Its menu is open, or the arrow keys have reached it.
+    in property <bool> chosen;
+    min-width: box.min-width;
+    accessible-role: button;
+    accessible-label: root.title;
+    accessible-enabled: root.enabled;
+
+    box := Rectangle {
+        height: self.preferred-height;
+        border-radius: 3px;
+        background: root.chosen || (root.pointed && !root.pressed) ? Theme.fluent-line
+            : root.pointed ? Theme.fluent-pressed : transparent;
+
+        HorizontalLayout {
+            padding-top: 4px;
+            padding-bottom: 6px;
+            padding-left: 11px;
+            padding-right: 11px;
+            Text {
+                text: root.title;
+                color: root.pointed && root.pressed ? Theme.fluent-text-secondary : Palette.foreground;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+component OpenMenu inherits Rectangle {
+    in property <[MenuLine]> lines;
+    in property <int> current;
+    callback run(index: int);
+    // The lines begin below this.
+    out property <length> margin: 5px;
+    background: Palette.background;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: Palette.border;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Theme.fluent-shadow;
+
+    VerticalLayout {
+        padding: root.margin;
+        for line[index] in root.lines: VerticalLayout {
+            if line.starts-group && index > 0: VerticalLayout {
+                height: MenuLines.rule-height;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                Rectangle { background: Palette.border; }
+            }
+            Rectangle {
+                height: MenuLines.line-height;
+                accessible-role: button;
+                accessible-label: line.title;
+                accessible-enabled: line.enabled;
+                accessible-action-default => { root.run(index); }
+
+                HorizontalLayout {
+                    padding: 1px;
+                    Rectangle {
+                        border-radius: 4px;
+                        background: root.current == index ? Theme.fluent-line : transparent;
+                        HorizontalLayout {
+                            // The room that Slint leaves for a tick or a picture.
+                            padding-left: 31px;
+                            padding-right: 19px;
+                            Text {
+                                text: line.title;
+                                color: Palette.foreground;
+                                opacity: line.enabled ? 1 : 0.5;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AppMenuBar inherits Rectangle {
+    in property <[MenuLine]> library;
+    in property <MenuLine> settings;
+    in property <[MenuLine]> help;
+    // The height of the window. The mouse cannot reach what is behind an open menu.
+    in property <length> room;
+    callback run(command: MenuCommand);
+    // The control that had the focus is gone.
+    callback nothing-focused();
+    out property <length> bar-height: 40px;
+
+    // The entry that is open: 0 for Library, 1 for Settings, which has no menu, and 2 for Help.
+    private property <int> entry: -1;
+    private property <int> current: -1;
+    private property <bool> open: root.entry >= 0;
+    private property <[MenuLine]> lines: root.entry == 0 ? root.library : root.entry == 2 ? root.help : [];
+    height: root.open ? root.room : root.bar-height;
+
+    // F10 opens the first menu, and closes the one that is open.
+    public function toggle() {
+        if (root.open) {
+            root.close();
+        } else {
+            root.show(0);
+            root.first-line();
+        }
+    }
+
+    function show(entry: int) {
+        root.entry = entry;
+        root.current = -1;
+        keys.focus();
+    }
+    function first-line() {
+        root.current = MenuLines.next(root.lines, -1, true);
+    }
+    // The keys go back to the control that had them.
+    function close() {
+        if (root.open) {
+            root.entry = -1;
+            root.current = -1;
+            keys.clear-focus();
+            FocusHistory.again();
+            if (FocusHistory.lost()) { root.nothing-focused(); }
+        }
+    }
+    function choose(line: MenuLine) {
+        // Something else may have begun while the menu was open.
+        if (line.enabled) {
+            root.close();
+            root.run(line.command);
+        }
+    }
+
+    pure function entry-at(x: length, y: length) -> int {
+        if (y < 0px || y >= root.bar-height) { return -1; }
+        if (x >= library-entry.x && x < library-entry.x + library-entry.width) { return 0; }
+        if (x >= settings-entry.x && x < settings-entry.x + settings-entry.width) { return 1; }
+        if (x >= help-entry.x && x < help-entry.x + help-entry.width) { return 2; }
+        return -1;
+    }
+    pure function in-menu(x: length, y: length) -> bool {
+        return menu.visible && x >= menu.x && x < menu.x + menu.width
+            && y >= menu.y && y < menu.y + menu.height;
+    }
+    private property <int> pointed: pointer.has-hover ? root.entry-at(pointer.mouse-x, pointer.mouse-y) : -1;
+
+    // One area for the bar and the open menu, so that a press on the bar can end on a line.
+    pointer := TouchArea {
+        pointer-event(event) => {
+            let over = root.entry-at(self.mouse-x, self.mouse-y);
+            let inside = root.in-menu(self.mouse-x, self.mouse-y);
+            let line = inside ? MenuLines.at(root.lines, self.mouse-y - menu.y - menu.margin) : -1;
+            if (event.kind == PointerEventKind.move) {
+                if (root.open && over >= 0 && over != root.entry) { root.show(over); }
+                else if (root.open && (inside || root.entry != 1)) { root.current = line; }
+            } else if (event.kind == PointerEventKind.down) {
+                if (over == 1 && event.button == PointerEventButton.left) {
+                    root.close();
+                    root.choose(root.settings);
+                } else if (over >= 0 && over != root.entry && event.button == PointerEventButton.left) {
+                    root.show(over);
+                } else if (!inside) {
+                    root.close();
+                }
+            } else if (event.kind == PointerEventKind.up && line >= 0) {
+                root.choose(root.lines[line]);
+            }
+        }
+        scroll-event(event) => { return root.open ? accept : reject; }
+    }
+
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        height: root.bar-height;
+        alignment: start;
+
+        library-entry := BarEntry {
+            title: "Library";
+            pointed: root.pointed == 0;
+            pressed: pointer.pressed;
+            chosen: root.entry == 0;
+            accessible-expandable: true;
+            accessible-expanded: self.chosen;
+            accessible-action-default => { root.show(0); }
+            accessible-action-expand => { root.show(0); }
+        }
+        settings-entry := BarEntry {
+            title: root.settings.title;
+            enabled: root.settings.enabled;
+            pointed: root.pointed == 1;
+            pressed: pointer.pressed;
+            chosen: root.entry == 1;
+            accessible-action-default => { root.choose(root.settings); }
+        }
+        help-entry := BarEntry {
+            title: "Help";
+            pointed: root.pointed == 2;
+            pressed: pointer.pressed;
+            chosen: root.entry == 2;
+            accessible-expandable: true;
+            accessible-expanded: self.chosen;
+            accessible-action-default => { root.show(2); }
+            accessible-action-expand => { root.show(2); }
+        }
+    }
+
+    menu := OpenMenu {
+        visible: root.lines.length > 0;
+        x: root.entry == 2 ? help-entry.x : library-entry.x;
+        y: root.bar-height;
+        width: max(280px, self.preferred-width);
+        height: self.preferred-height;
+        lines: root.lines;
+        current: root.current;
+        run(index) => { root.choose(root.lines[index]); }
+    }
+
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (!root.open) { return reject; }
+            if (event.text == Key.Escape) {
+                root.close();
+            } else if (event.text == Key.RightArrow || event.text == Key.LeftArrow) {
+                root.show(mod(root.entry + (event.text == Key.RightArrow ? 1 : 2), 3));
+                root.first-line();
+            } else if (event.text == Key.DownArrow) {
+                root.current = MenuLines.next(root.lines, root.current, true);
+            } else if (event.text == Key.UpArrow) {
+                root.current = MenuLines.next(root.lines, root.current, false);
+            } else if (event.text == Key.Home) {
+                root.first-line();
+            } else if (event.text == Key.End) {
+                root.current = MenuLines.next(root.lines, -1, false);
+            } else if (event.text == Key.Return || event.text == " ") {
+                if (root.entry == 1) { root.choose(root.settings); }
+                else if (root.current >= 0) { root.choose(root.lines[root.current]); }
+            }
+            return accept;
+        }
+        // Another window or a question came to the front.
+        focus-lost => {
+            root.entry = -1;
+            root.current = -1;
+        }
+        // This window came back, and the menu that had the keys is closed.
+        focus-gained => { if (!root.open) { FocusHistory.again(); } }
+    }
+}

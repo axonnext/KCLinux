@@ -1,0 +1,59 @@
+import { HorizontalBox, VerticalBox } from "std-widgets.slint";
+import { Button, Card, ModalScrim } from "common.slint";
+import { ScrollView } from "scrolling.slint";
+import { Theme } from "theme.slint";
+
+// OK or Cancel, before something starts that takes a while or changes the library.
+export component QuestionPage inherits ModalScrim {
+    in property <string> title;
+    in property <string> text;
+    callback answered(yes: bool);
+
+    layer: 6;
+    focus-start => { yes.focus(); }
+    dismiss => { root.answered(false); }
+    Card {
+        width: min(root.width - 36px, 560px);
+        // As high as the question, which scrolls where the window is too small for it.
+        height: min(root.height - 44px, 2 * 18px + 2 * 10px + 1px
+            + heading.preferred-height + question.preferred-height + answers.preferred-height);
+        VerticalBox {
+            padding: 18px;
+            spacing: 10px;
+            heading := Text {
+                text: root.title;
+                color: Theme.text-primary;
+                font-size: 17px;
+                font-weight: 700;
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    padding-right: 14px;
+                    question := Text {
+                        text: root.text;
+                        color: Theme.text-secondary;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+            }
+            answers := HorizontalBox {
+                padding: 0px;
+                padding-top: 6px;
+                alignment: end;
+                Button {
+                    layer: root.layer;
+                    text: "Cancel";
+                    clicked => { root.answered(false); }
+                }
+                yes := Button {
+                    layer: root.layer;
+                    text: "OK";
+                    primary: true;
+                    clicked => { root.answered(true); }
+                }
+            }
+        }
+    }
+}

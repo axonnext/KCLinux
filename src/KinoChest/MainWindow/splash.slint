@@ -1,0 +1,17 @@
+// The splash screen: KinoChest's picture, without a frame, shown at startup for a few seconds
+// (`SPLASH_TIME` in splash.rs) before the main window opens in its place.
+export component SplashWindow inherits Window {
+    title: "KinoChest";
+    icon: @image-url("../../../assets/icons/kinochest-256.png");
+    no-frame: true;
+    // The picture's own proportions (2576 × 1438).
+    width: 800px;
+    height: 447px;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: @image-url("../../../assets/splash.jpg");
+        image-fit: cover;
+    }
+}

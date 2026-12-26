@@ -1,0 +1,59 @@
+// A message without the main window (see `prompts.rs`): KinoChest is already open, say.
+import { Button } from "../Controls/common.slint";
+import { Theme } from "../Controls/theme.slint";
+
+export component NoticeWindow inherits Window {
+    in property <string> message;
+    callback dismissed();
+
+    title: "KinoChest";
+    icon: @image-url("../../../assets/icons/kinochest-64.png");
+    background: Theme.bg-surface;
+    // The height of the wrapped message follows from this.
+    width: 480px;
+    init => { Theme.apply(true); }
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return || event.text == " ") {
+                root.dismissed();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    VerticalLayout {
+        padding: 20px;
+        spacing: 18px;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 16px;
+            Image {
+                source: @image-url("../../../assets/icons/kinochest-64.png");
+                width: 48px;
+                height: 48px;
+                vertical-alignment: top;
+                accessible-role: none;
+            }
+            Text {
+                text: root.message;
+                color: Theme.text-primary;
+                font-size: 14px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button {
+                text: "Close";
+                primary: true;
+                clicked => { root.dismissed(); }
+            }
+        }
+    }
+}
